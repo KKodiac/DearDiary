@@ -6,6 +6,7 @@ import ComposableArchitecture
 import DesignSystem
 
 public struct ResultScreen: View {
+    @FocusState private var isEditorFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var store: StoreOf<Result>
     
@@ -14,12 +15,6 @@ public struct ResultScreen: View {
             ZStack {
                 if store.entry != nil {
                     mainContent
-                        .safeAreaInset(edge: .bottom, alignment: .trailing) {
-                            editButton
-                                .padding(.vertical, 8)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                                .background(.background)
-                        }
                 } else {
                     ContentUnavailableView(
                         "Diary entry unavailable",
@@ -43,7 +38,7 @@ public struct ResultScreen: View {
             titleText
             contentEditor
             if let error = store.saveError {
-                Text(error).font(.callout)
+                Text(error).foregroundStyle(.red).font(.callout)
             }
         }
     }
@@ -69,7 +64,11 @@ public struct ResultScreen: View {
     private var contentEditor: some View {
         if store.editable && !store.isSaving {
             TextEditor(text: $store.content)
+                .font(.body)
                 .accessibilityLabel("Diary entry")
+                .focused($isEditorFocused)
+                .defaultFocus($isEditorFocused, true)
+                .scrollDismissesKeyboard(.interactively)
         } else {
             ScrollView {
                 Text(store.content)
@@ -79,22 +78,19 @@ public struct ResultScreen: View {
         }
     }
     
-    // MARK: - Edit Button
     private var editButton: some View {
         Button {
             store.send(.didTapEditButton)
         } label: {
-            Image(systemName: store.editable ? "checkmark" : "pencil")
-                .bold()
-                .foregroundStyle(.white)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Circle())
+            Label(
+                store.editable ? "Done editing" : "Edit entry",
+                systemImage: store.editable ? "checkmark" : "pencil"
+            )
+            .labelStyle(.iconOnly)
         }
-        .accessibilityLabel(store.editable ? "Finish editing" : "Edit entry")
-        .background(DesignSystemAsset.ddAccentFill.swiftUIColor)
-        .clipShape(Circle())
+        .disabled(store.isSaving)
     }
-    
+
     // MARK: - Toolbar Content
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
@@ -106,7 +102,8 @@ public struct ResultScreen: View {
             dateTitle
         }
         
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if store.entry != nil { editButton }
             saveButton
         }
     }
@@ -115,26 +112,31 @@ public struct ResultScreen: View {
         Button {
             store.send(.didTapBackButton)
         } label: {
-            Image(systemName: "chevron.backward")
-                .foregroundStyle(.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            Label("Back", systemImage: "chevron.backward")
+                .labelStyle(.iconOnly)
         }
-        .accessibilityLabel("Back")
     }
     
+    @ViewBuilder
     private var dateTitle: some View {
-        Text(
-            "\(String(Calendar.current.component(.year, from: Date.now))).\(Calendar.current.component(.month, from: Date.now))"
-        ).bold()
+        if let entry = store.entry {
+            Text(entry.createdAt, format: .dateTime.month(.abbreviated).year())
+                .bold()
+        }
     }
-    
+
     private var saveButton: some View {
         Button {
+            isEditorFocused = false
             store.send(.didTapSaveButton)
         } label: {
-            Text(store.isSaving ? "Saving…" : "Save")
-                .padding(.horizontal, 10)
+            HStack(spacing: 6) {
+                if store.isSaving {
+                    ProgressView().tint(.white)
+                }
+                Text(store.isSaving ? "Saving…" : "Save")
+            }
+            .padding(.horizontal, 8)
         }
         .buttonStyle(ToolbarPrimaryButtonStyle())
         .disabled(store.entry == nil || store.isSaving)

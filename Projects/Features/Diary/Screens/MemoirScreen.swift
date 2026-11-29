@@ -6,7 +6,6 @@ import DesignSystem
 public struct MemoirScreen: View {
     @Bindable var store: StoreOf<Memoir>
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     public init(store: StoreOf<Memoir>) {
         self.store = store
@@ -37,22 +36,21 @@ public struct MemoirScreen: View {
     // MARK: - Toolbar Content
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            backButton
-        }
-        ToolbarItem(placement: .principal) {
+        ToolbarItemGroup(placement: .topBarLeading) {
             navigationHeader
         }
+
     }
     
     // MARK: - Header Section
     private var headerSection: some View {
         Group {
-            if store.showHeader {
-                expandedHeader
-                    .opacity(store.state.initialized ? 1 : 0)
-            } else {
-                collapsedHeader
+            if store.state.initialized {
+                if store.showHeader {
+                    expandedHeader
+                } else {
+                    collapsedHeader
+                }
             }
         }
     }
@@ -71,22 +69,25 @@ public struct MemoirScreen: View {
     
     private var headerDivider: some View {
         Text("Should I ask \(store.diaryName) to write your diary?")
-            .font(.subheadline)
+            .font(.footnote)
             .multilineTextAlignment(.center)
             .accessibilityAddTraits(.isHeader)
-            .padding([.horizontal, .bottom])
+            .padding(.horizontal)
     }
-    
+
     private var actionButtons: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout())
-            : AnyLayout(HStackLayout())
-        return layout {
-            composeButton
-            hideButton
+        ViewThatFits {
+            HStack(spacing: 12) {
+                composeButton
+                hideButton
+            }
+            VStack(spacing: 8) {
+                composeButton
+                hideButton
+            }
         }
         .padding(.bottom)
-        .padding(.horizontal, 40)
+        .padding(.horizontal, 20)
     }
     
     private var collapsedHeader: some View {
@@ -94,24 +95,21 @@ public struct MemoirScreen: View {
             store.send(.didTapToggleHeaderButton, animation: .bouncy)
         } label: {
             Image(systemName: "arrowshape.down.fill")
-                .foregroundStyle(.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Circle())
+                .foregroundStyle(DesignSystemAsset.ddPrimary.swiftUIColor)
         }
-        .accessibilityLabel("Show composition options")
         .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
+        .accessibilityLabel("Show composition options")
         .padding(.top, 10)
     }
     
     // MARK: - Main Content
     private var mainContent: some View {
         VStack {
-            Spacer()
-                .onAppear { store.send(.didAppear, animation: .bouncy) }
-            
             contentContainer
         }
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .onAppear { store.send(.didAppear, animation: .bouncy) }
     }
     
     private var contentContainer: some View {
@@ -135,11 +133,13 @@ public struct MemoirScreen: View {
     // MARK: - Supporting Views
     private var navigationHeader: some View {
         HStack {
+            backButton
             profileImage.accessibilityHidden(true)
             profileInfo
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .padding(.vertical)
     }
     
     private var backButton: some View {
@@ -160,6 +160,7 @@ public struct MemoirScreen: View {
             .frame(width: 40, height: 40)
             .overlay {
                 DesignSystemAsset.imoji.swiftUIImage
+                    .accessibilityHidden(true)
             }
     }
     
@@ -183,6 +184,7 @@ public struct MemoirScreen: View {
             }
         }
         .buttonStyle(ComposeButtonStyle())
+        .disabled(store.isWorking || store.dialogues.isEmpty)
     }
     
     private var hideButton: some View {
@@ -192,6 +194,11 @@ public struct MemoirScreen: View {
             HStack {
                 Spacer()
                 Text("Hide")
+                    .foregroundStyle(
+                        colorScheme == .dark
+                        ? DesignSystemAsset.ddSecondary.swiftUIColor
+                        : DesignSystemAsset.ddAccent.swiftUIColor
+                    )
                 Spacer()
             }
         }
@@ -203,7 +210,7 @@ public struct MemoirScreen: View {
             DesignSystemAsset.character.swiftUIImage
                 .accessibilityHidden(true)
             Text("Say 'Hello!' to your Diary!")
-                .foregroundStyle(.secondary)
+                .opacity(0.6)
                 .padding(.bottom, 20)
             
             Button("Hello, \(store.diaryName)") {

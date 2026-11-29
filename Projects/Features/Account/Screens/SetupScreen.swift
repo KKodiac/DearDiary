@@ -6,17 +6,25 @@ import DesignSystem
 struct SetupScreen: View {
     @Bindable public var store: StoreOf<Setup>
     
+    @FocusState private var isNameFocused: Bool
+
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
                 titleSection
                 formSection
                 if let error = store.errorMessage {
-                    Text(error).font(.callout).foregroundStyle(.secondary)
+                    Text(error)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
                 getStartedButton
             }
-            .padding(24)
+            .frame(maxWidth: 440)
+            .frame(maxWidth: .infinity)
+            .primaryHorizontalPadding()
+            .padding(.vertical, 24)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(DesignSystemAsset.ddPrimaryBackground.swiftUIColor.ignoresSafeArea())
@@ -48,11 +56,14 @@ struct SetupScreen: View {
                 .font(.subheadline)
                 .accessibilityHidden(true)
             
-            TextField(text: $store.name) {
+            TextField(text: Binding(store.$name)) {
                 Text("ex) Kitty")
             }
             .textFieldStyle(PrimaryTextFieldStyle())
             .accessibilityLabel("Diary name")
+            .focused($isNameFocused)
+            .submitLabel(.done)
+            .onSubmit { isNameFocused = false }
         }
     }
     
@@ -83,7 +94,7 @@ struct SetupScreen: View {
         .foregroundStyle(DesignSystemAsset.ddPrimary.swiftUIColor)
         .overlay {
             RoundedRectangle(cornerRadius: Layout.CornerRadius.medium)
-                .stroke(DesignSystemAsset.ddPrimary.swiftUIColor)
+                .stroke(DesignSystemAsset.ddSolid.swiftUIColor)
         }
     }
     
@@ -106,6 +117,7 @@ struct SetupScreen: View {
     
     private var getStartedButton: some View {
         PrimaryButton(label: "Get Started") {
+            isNameFocused = false
             send(.didTapGetStarted)
         }
     }

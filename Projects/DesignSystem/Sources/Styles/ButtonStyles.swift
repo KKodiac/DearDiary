@@ -1,6 +1,9 @@
 import SwiftUI
 
 public struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 16
+
     public init() { }
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -10,8 +13,8 @@ public struct PrimaryButtonStyle: ButtonStyle {
             .background(DesignSystemAsset.ddAccentFill.swiftUIColor)
             .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: 16.0))
-            .font(.headline)
-            .opacity(configuration.isPressed ? 0.4 : 1.0)
+            .font(DesignSystemFontFamily.Pretendard.bold.swiftUIFont(size: fontSize))
+            .opacity(isEnabled && !configuration.isPressed ? 1 : 0.5)
     }
 }
 

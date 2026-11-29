@@ -13,26 +13,43 @@ public struct Card: View {
     
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.primary)
-            Text(timestamp.formatted(date: .omitted, time: .shortened))
-                .font(.caption)
-                .foregroundStyle(DesignSystemAsset.ddPrimary.swiftUIColor)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    titleText
+                        .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 0)
+                    timeText
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    titleText
+                    timeText
+                }
+            }
             Text(content)
-                .font(.body)
-                .foregroundStyle(.primary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
                 .lineLimit(3)
         }
         .multilineTextAlignment(.leading)
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .background(
             DesignSystemAsset.ddBackgroundFill.swiftUIColor,
-            in: RoundedRectangle(cornerRadius: 20)
+            in: RoundedRectangle(cornerRadius: 16)
         )
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .padding([.horizontal, .top])
+        .padding(.horizontal)
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.headline)
+    }
+
+    private var timeText: some View {
+        Text(timestamp.formatted(date: .omitted, time: .shortened))
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }

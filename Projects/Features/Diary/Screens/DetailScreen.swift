@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct DiaryDetailView: View {
     @Bindable var store: StoreOf<Detail>
+    @FocusState private var isEditorFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     
     public init(store: StoreOf<Detail>) {
@@ -12,16 +13,10 @@ public struct DiaryDetailView: View {
     
     public var body: some View {
         mainContent
-            .safeAreaInset(edge: .bottom, alignment: .trailing) {
-                editButton
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .background(.background)
-            }
-        .padding(.horizontal)
-        .navigationBarBackButtonHidden()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { toolbarContent }
+            .padding(.horizontal)
+            .navigationBarBackButtonHidden()
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbarContent }
     }
     
     // MARK: - Main Content
@@ -51,7 +46,11 @@ public struct DiaryDetailView: View {
     private var contentEditor: some View {
         if store.editable {
             TextEditor(text: $store.entry.content)
+                .font(.body)
                 .accessibilityLabel("Diary entry")
+                .focused($isEditorFocused)
+                .defaultFocus($isEditorFocused, true)
+                .scrollDismissesKeyboard(.interactively)
         } else {
             ScrollView {
                 Text(store.entry.content)
@@ -61,22 +60,18 @@ public struct DiaryDetailView: View {
         }
     }
     
-    // MARK: - Edit Button
     private var editButton: some View {
         Button {
             store.send(.didTapEditButton)
         } label: {
-            Image(systemName: store.editable ? "checkmark" : "pencil")
-                .bold()
-                .foregroundColor(.white)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Circle())
+            Label(
+                store.editable ? "Done editing" : "Edit entry",
+                systemImage: store.editable ? "checkmark" : "pencil"
+            )
+            .labelStyle(.iconOnly)
         }
-        .accessibilityLabel(store.editable ? "Finish editing" : "Edit entry")
-        .background(DesignSystemAsset.ddAccentFill.swiftUIColor)
-        .clipShape(Circle())
     }
-    
+
     // MARK: - Toolbar Content
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
@@ -88,7 +83,8 @@ public struct DiaryDetailView: View {
             dateTitle
         }
         
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            editButton
             saveButton
         }
     }
@@ -97,22 +93,19 @@ public struct DiaryDetailView: View {
         Button {
             store.send(.didTapBackButton)
         } label: {
-            Image(systemName: "chevron.backward")
-                .foregroundStyle(.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            Label("Back", systemImage: "chevron.backward")
+                .labelStyle(.iconOnly)
         }
-        .accessibilityLabel("Back")
     }
     
     private var dateTitle: some View {
-        Text(
-            "\(String(Calendar.current.component(.year, from: Date.now))).\(Calendar.current.component(.month, from: Date.now))"
-        ).bold()
+        Text(store.entry.createdAt, format: .dateTime.month(.abbreviated).year())
+            .bold()
     }
-    
+
     private var saveButton: some View {
         Button {
+            isEditorFocused = false
             store.send(.didTapSaveButton)
         } label: {
             Text("Save")

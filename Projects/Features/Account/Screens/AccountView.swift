@@ -4,8 +4,8 @@ import SwiftUI
 
 @ViewAction(for: Account.self)
 public struct AccountView: View {
-    @Bindable public var store: StoreOf<Account>
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Bindable public var store: StoreOf<Account>
     
     public init(store: StoreOf<Account>) {
         self.store = store
@@ -34,7 +34,6 @@ public struct AccountView: View {
             PrimaryButton(label: "Sign Up with Email") {
                 send(.didTapSignUpWithEmail)
             }
-            .padding(.vertical)
         }
     }
     
@@ -52,38 +51,58 @@ public struct AccountView: View {
                 send(.didTapSignInWithEmail)
             } label: {
                 Text("Log In")
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
                     .foregroundStyle(DesignSystemAsset.ddAccent.swiftUIColor)
             }
         }
-        .padding(.bottom, 30)
     }
     
     public var body: some View {
+        Group {
+            if let setup = store.scope(state: \.destination?.setUp, action: \.destination.setUp) {
+                SetupScreen(store: setup)
+                    .navigationBarBackButtonHidden()
+            } else {
+                accountNavigation
+            }
+        }
+    }
+
+    private var accountNavigation: some View {
         NavigationStack {
             ZStack {
                 DesignSystemAsset.ddPrimaryBackground.swiftUIColor.ignoresSafeArea()
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(spacing: 20) {
                         Text("Dear Diary")
                             .primaryTextStyle()
                             .accessibilityAddTraits(.isHeader)
-                        if store.error != nil {
-                            Text("Sign-in is unavailable. Please try again later.")
+                            .padding(.bottom, 24)
+                        if store.isSubmitting {
+                            ProgressView("Signing in…")
+                                .font(.callout)
+                        } else if let message = store.error?.userMessage {
+                            Text(message)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
-                                .padding(.bottom)
                         }
-                        socialSection
-                        emailSection
-                        confirmSection
+
+                        Group {
+                            socialSection
+                            emailSection
+                            confirmSection
+                        }
+                        .disabled(store.isSubmitting)
                     }
+                    .frame(maxWidth: 440)
+                    .frame(maxWidth: .infinity)
                     .primaryHorizontalPadding()
-                    .padding(.top, 40)
+                    .padding(.vertical, 32)
                 }
+                .defaultScrollAnchor(.center, for: .alignment)
             }
             .onOpenURL { url in
                 send(.didReceiveOpenURL(url))
@@ -104,15 +123,6 @@ public struct AccountView: View {
                 )
             ) { store in
                 RegistrationScreen(store: store)
-                    .navigationBarBackButtonHidden()
-            }
-            .fullScreenCover(
-                item: $store.scope(
-                    state: \.destination?.setUp,
-                    action: \.destination.setUp
-                )
-            ) { store in
-                SetupScreen(store: store)
                     .navigationBarBackButtonHidden()
             }
             .onAppear {

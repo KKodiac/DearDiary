@@ -1,25 +1,20 @@
 import ComposableArchitecture
 import DesignSystem
-import SwiftUICalendar
 import SwiftUI
 
 @ViewAction(for: Diary.self)
 public struct DiaryView: View {
     @Bindable public var store: StoreOf<Diary>
-    @StateObject private var controller = CalendarController()
-    @ScaledMetric(relativeTo: .caption) private var calendarTextHeight = 16.0
-    
+
     public init(store: StoreOf<Diary>) {
         self.store = store
     }
     
     public var body: some View {
-        mainContent
-            .safeAreaInset(edge: .bottom, alignment: .trailing) {
-                floatingActionButton
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .background(DesignSystemAsset.ddPrimaryBackground.swiftUIColor)
-            }
+        ZStack {
+            mainContent
+            floatingActionButton
+        }
         .navigationDestination(
             item: $store.scope(state: \.destination?.search, action: \.destination.search)
         ) { store in
@@ -39,17 +34,14 @@ public struct DiaryView: View {
     
     // MARK: - Main Content
     private var mainContent: some View {
-        ScrollView {
-            LazyVStack(spacing: 20) {
-                headerView
-                if let error = store.sessionError {
-                    sessionErrorBanner(error)
-                }
-                calendarView
-                listView
+        VStack(spacing: 12) {
+            headerView
+            if let error = store.sessionError {
+                sessionErrorBanner(error)
             }
+            calendarView
+            listView
         }
-        .background(DesignSystemAsset.ddPrimaryBackground.swiftUIColor.ignoresSafeArea())
     }
 
     private func sessionErrorBanner(_ message: String) -> some View {
@@ -62,13 +54,12 @@ public struct DiaryView: View {
             } label: {
                 Image(systemName: "xmark")
                     .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Dismiss sign-out error")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .foregroundStyle(.primary)
+        .foregroundStyle(.red)
         .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal)
     }
@@ -85,12 +76,12 @@ public struct DiaryView: View {
             } label: {
                 Image(systemName: "magnifyingglass")
                     .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Search diary")
             settingsButton
         }
-        .padding(20)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
         .background(DesignSystemAsset.ddPrimaryBackground.swiftUIColor)
         .navigationDestination(
             item: $store.scope(
@@ -104,108 +95,28 @@ public struct DiaryView: View {
     
     // MARK: - Calendar
     private var calendarView: some View {
-        VStack {
-            calendarHeader
-            calendarGrid
-        }
+        DatePicker(
+            "Diary date",
+            selection: Binding(
+                get: { store.focusDate },
+                set: { send(.didTapCalendarDate($0)) }
+            ),
+            displayedComponents: .date
+        )
+        .datePickerStyle(.graphical)
+        .environment(\.calendar, store.calendar)
+        .environment(\.timeZone, store.calendar.timeZone)
+        .labelsHidden()
+        .padding(.horizontal)
         .onAppear { send(.didAppear) }
     }
-    
-    private var calendarHeader: some View {
-        HStack(alignment: .center, spacing: 0) {
-            previousButton
-            monthYearLabel
-            nextButton
-        }
-    }
-    
-    private var previousButton: some View {
-        calendarNavigationButton(direction: .previous)
-    }
-    
-    private var nextButton: some View {
-        calendarNavigationButton(direction: .next)
-    }
-    
-    private func calendarNavigationButton(direction: NavigationDirection) -> some View {
-        Button {
-            let value = direction == .previous ? -1 : 1
-            controller.scrollTo(controller.yearMonth.addMonth(value: value), isAnimate: true)
-        } label: {
-            Image(systemName: direction == .previous ? "chevron.backward" : "chevron.forward")
-                .foregroundStyle(.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(direction == .previous ? "Previous month" : "Next month")
-    }
-    
-    private var monthYearLabel: some View {
-        let month = controller.yearMonth
-        let heading = "\(month.year).\(month.month)"
-        let spokenMonth = Calendar.current.date(from: month.toDateComponents())?
-            .formatted(.dateTime.month(.wide).year())
-        return Text(heading)
-            .font(.headline)
-            .accessibilityLabel(spokenMonth ?? heading)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.vertical)
-    }
-    
-    private var calendarGrid: some View {
-        CalendarView(
-            controller,
-            headerSize: .ratio,
-            header: { weekHeader($0) },
-            component: { dateCell($0) }
-        )
-        .frame(height: max(44, calendarTextHeight + 8) * 7)
-        .padding(.horizontal, 4)
-    }
-    
-    private func weekHeader(_ week: Week) -> some View {
-        GeometryReader { proxy in
-            Text("\(week.shortString.first?.uppercased() ?? "")")
-                .font(.subheadline)
-                .bold()
-                .frame(width: proxy.size.width,
-                       height: proxy.size.height,
-                       alignment: .center)
-                .accessibilityHidden(true)
-        }
-    }
-    
-    private func dateCell(_ date: YearMonthDay) -> some View {
-        let isSelected = store.focusDate == date
-        let dayColor = date.isFocusYearMonth == true ? Color.primary : DesignSystemAsset.ddPrimary.swiftUIColor
-        return Button {
-            send(.didTapCalendarDate(date))
-        } label: {
-            Text("\(date.day)")
-                .font(.caption)
-                .fontWeight(isSelected ? .bold : .regular)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .padding(4)
-                .background {
-                    if isSelected {
-                        Circle().fill(DesignSystemAsset.ddAccentFill.swiftUIColor)
-                    }
-                }
-                .foregroundStyle(isSelected ? Color.white : dayColor)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(date.date?.formatted(date: .complete, time: .omitted) ?? String(date.day))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-    
+
     // MARK: - List
     private var listView: some View {
-        LazyVStack {
+        VStack {
             dateHeader
             entriesList
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .padding(.top)
         .background(DesignSystemAsset.ddPrimaryBackground.swiftUIColor)
@@ -222,13 +133,21 @@ public struct DiaryView: View {
     }
     
     private var dateHeader: some View {
-        Text(store.focusDate.date?.formatted(date: .abbreviated, time: .omitted) ?? "")
-            .font(.headline)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal)
+        HStack(spacing: 12) {
+            Text(store.focusDate, format: .dateTime.year().month(.abbreviated).day())
+                .font(.headline)
+                .environment(\.calendar, store.calendar)
+                .environment(\.timeZone, store.calendar.timeZone)
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle()
+                .fill(.quaternary)
+                .frame(height: 1)
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 8)
     }
-    
+
     @ViewBuilder
     private var entriesList: some View {
         if store.isLoading {
@@ -237,13 +156,7 @@ public struct DiaryView: View {
         } else if let error = store.loadError {
             VStack(spacing: 12) {
                 Text(error).font(.callout)
-                Button {
-                    send(.didTapRetry)
-                } label: {
-                    Text("Try Again")
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
+                Button("Try Again") { send(.didTapRetry) }
             }
             .padding()
         } else if store.hasLoaded && store.focusedEntries.isEmpty {
@@ -253,8 +166,13 @@ public struct DiaryView: View {
                 description: Text("Start a conversation to write a diary entry.")
             )
         } else {
-            ForEach(store.focusedEntries, id: \.self) { entry in
-                entryCard(for: entry)
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    ForEach(store.focusedEntries, id: \.self) { entry in
+                        entryCard(for: entry)
+                    }
+                }
+                .padding(.bottom, 76)
             }
         }
     }
@@ -271,10 +189,16 @@ public struct DiaryView: View {
     
     // MARK: - Supporting Views
     private var floatingActionButton: some View {
-        FloatingButton(image: DesignSystemAsset.imoji) {
-            send(.didTapMemoirButton)
+        VStack(alignment: .trailing) {
+            Spacer()
+            HStack {
+                Spacer()
+                FloatingButton(image: DesignSystemAsset.imoji) {
+                    send(.didTapMemoirButton)
+                }
+                .accessibilityLabel("Open diary conversation")
+            }
         }
-        .accessibilityLabel("Open diary conversation")
         .padding()
     }
     
@@ -285,15 +209,9 @@ public struct DiaryView: View {
             Image(systemName: "gear")
                 .font(.title)
                 .background(DesignSystemAsset.ddPrimaryBackground.swiftUIColor)
-                .foregroundStyle(.primary)
+                .foregroundStyle(DesignSystemAsset.ddSecondary.swiftUIColor)
                 .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
         }
         .accessibilityLabel("Settings")
     }
-}
-
-// MARK: - Supporting Types
-private enum NavigationDirection {
-    case previous, next
 }

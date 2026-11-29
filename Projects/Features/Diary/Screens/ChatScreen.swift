@@ -4,13 +4,17 @@ import DesignSystem
 
 public struct ChatScreen: View {
     @Bindable var store: StoreOf<Memoir>
+    @FocusState private var isComposerFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     
     public var body: some View {
-        VStack {
+        VStack(spacing: 8) {
+            chatHistory
             if let error = store.errorMessage, !store.composing {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(error).font(.footnote)
+                    Text(error)
+                        .font(.callout)
+                        .foregroundStyle(.red)
                     Button {
                         store.send(.didTapRetry)
                     } label: {
@@ -21,38 +25,36 @@ public struct ChatScreen: View {
                     .disabled(store.isWorking || store.failedMessage == nil)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 6)
             }
             if store.isWorking && !store.composing {
-                ProgressView("Waiting for your diary…").font(.footnote)
+                ProgressView("Waiting for your diary…")
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            chatHistory
             chatInput
         }
-    }
-    
-    // MARK: - Chat History
-    private var chatHistory: some View {
-        ScrollView {
-            ScrollViewReader { proxy in
-                ForEach(store.dialogues, id: \.id) { dialogue in
-                    chatBubble(for: dialogue)
-                        .id(dialogue.id)
-                }
-                .onChange(of: store.dialogues) { _, newValue in
-                    withAnimation {
-                        proxy.scrollTo(newValue.last?.id, anchor: .bottom)
-                    }
-                }
-            }
+        .onChange(of: store.composing) { _, composing in
+            if composing { isComposerFocused = false }
         }
     }
-    
+
+    private var chatHistory: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                ForEach(store.dialogues, id: \.id) { dialogue in
+                    chatBubble(for: dialogue)
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        .defaultScrollAnchor(.bottom)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
     // MARK: - Chat Input
     private var chatInput: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .bottom, spacing: 8) {
             textField
-            Spacer()
             sendButton
         }
         .sheet(
@@ -69,7 +71,7 @@ public struct ChatScreen: View {
                 }
             }
             .padding(32)
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.medium])
         }
     }
     
@@ -84,8 +86,8 @@ public struct ChatScreen: View {
         .textFieldStyle(
             ChatTextFieldStyle(colorScheme: colorScheme)
         )
-        .accessibilityLabel("Message")
-        .onSubmit { store.send(.didTapSendButton) }
+        .lineLimit(1...4)
+        .focused($isComposerFocused)
         .disabled(store.isWorking)
     }
     
@@ -94,8 +96,6 @@ public struct ChatScreen: View {
             store.send(.didTapSendButton)
         } label: {
             DesignSystemAsset.send.swiftUIImage
-                .renderingMode(.template)
-                .foregroundStyle(.primary)
                 .padding(10)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -129,7 +129,6 @@ public struct ChatScreen: View {
                 Spacer()
             }
         }
-        .padding(.vertical, 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(content.role == .user ? "You" : store.diaryName)
         .accessibilityValue("\(content.content), \(content.createdAt.formatted(date: .omitted, time: .shortened))")
@@ -150,7 +149,8 @@ public struct ChatScreen: View {
     private func bubbleContent(for content: Dialogue) -> some View {
         VStack(alignment: .leading) {
             if content.role == .assistant {
-                Text("\(store.diaryName)")
+                Text(store.diaryName)
+                    .font(.subheadline.weight(.semibold))
             }
             
             VStack(alignment: .trailing) {
@@ -168,13 +168,19 @@ public struct ChatScreen: View {
                 .padding(.horizontal, 15)
                 .padding(.vertical, 12)
                 .foregroundStyle(
-                    content.role == .user ? Color.white : Color.primary
+                    content.role == .user
+                    ? .white
+                    : colorScheme == .dark
+                    ? .white
+                    : .black
                 )
         }
         .background(
             content.role == .user
             ? DesignSystemAsset.ddAccentFill.swiftUIColor
-            : DesignSystemAsset.ddSecondaryBackground.swiftUIColor
+            : colorScheme == .dark
+            ? DesignSystemAsset.ddPrimary.swiftUIColor
+            : Color.white
         )
         .clipShape(UnevenRoundedRectangle(
             topLeadingRadius: content.role == .user ? 14 : 0,
