@@ -30,12 +30,15 @@ public struct Card: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
         }
+        .multilineTextAlignment(.leading)
         .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .background(
             DesignSystemAsset.ddBackgroundFill.swiftUIColor,
             in: RoundedRectangle(cornerRadius: 16)
         )
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
         .padding(.horizontal)
     }
 

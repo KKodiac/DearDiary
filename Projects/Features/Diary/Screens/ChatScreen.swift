@@ -15,8 +15,14 @@ public struct ChatScreen: View {
                     Text(error)
                         .font(.callout)
                         .foregroundStyle(.red)
-                    Button("Retry") { store.send(.didTapRetry) }
-                        .disabled(store.isWorking || store.failedMessage == nil)
+                    Button {
+                        store.send(.didTapRetry)
+                    } label: {
+                        Text("Retry")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(store.isWorking || store.failedMessage == nil)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -114,7 +120,7 @@ public struct ChatScreen: View {
             if content.role == .user {
                 Spacer()
             } else {
-                assistantProfile
+                assistantProfile.accessibilityHidden(true)
             }
             
             bubbleContent(for: content)
@@ -123,6 +129,9 @@ public struct ChatScreen: View {
                 Spacer()
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(content.role == .user ? "You" : store.diaryName)
+        .accessibilityValue("\(content.content), \(content.createdAt.formatted(date: .omitted, time: .shortened))")
     }
     
     private var assistantProfile: some View {
@@ -168,7 +177,7 @@ public struct ChatScreen: View {
         }
         .background(
             content.role == .user
-            ? DesignSystemAsset.ddAccent.swiftUIColor
+            ? DesignSystemAsset.ddAccentFill.swiftUIColor
             : colorScheme == .dark
             ? DesignSystemAsset.ddPrimary.swiftUIColor
             : Color.white

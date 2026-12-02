@@ -39,18 +39,25 @@ public struct DiaryDetailView: View {
     private var titleText: some View {
         Text(store.entry.title)
             .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
     }
     
+    @ViewBuilder
     private var contentEditor: some View {
-        TextEditor(text: $store.entry.content)
-            .font(.body)
-            .focused($isEditorFocused)
-            .onChange(of: store.editable) { _, editable in
-                isEditorFocused = editable
+        if store.editable {
+            TextEditor(text: $store.entry.content)
+                .font(.body)
+                .accessibilityLabel("Diary entry")
+                .focused($isEditorFocused)
+                .defaultFocus($isEditorFocused, true)
+                .scrollDismissesKeyboard(.interactively)
+        } else {
+            ScrollView {
+                Text(store.entry.content)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .multilineTextAlignment(.leading)
-            .disabled(!store.editable)
+        }
     }
     
     private var editButton: some View {

@@ -36,6 +36,7 @@ struct RegistrationScreen: View {
     private var titleSection: some View {
         Text("Sign Up")
             .font(.largeTitle.bold())
+            .accessibilityAddTraits(.isHeader)
     }
     
     private var registrationForm: some View {

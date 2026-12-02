@@ -4,6 +4,7 @@ import SwiftUI
 
 @ViewAction(for: Account.self)
 public struct AccountView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Bindable public var store: StoreOf<Account>
     
     public init(store: StoreOf<Account>) {
@@ -38,7 +39,10 @@ public struct AccountView: View {
     
     @ViewBuilder
     public var confirmSection: some View {
-        HStack(spacing: 3) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 3))
+        layout {
             Text("Have an Existing Account?")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -48,7 +52,8 @@ public struct AccountView: View {
             } label: {
                 Text("Log In")
                     .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .foregroundStyle(DesignSystemAsset.ddAccent.swiftUIColor)
             }
         }
@@ -73,6 +78,7 @@ public struct AccountView: View {
                     VStack(spacing: 20) {
                         Text("Dear Diary")
                             .primaryTextStyle()
+                            .accessibilityAddTraits(.isHeader)
                             .padding(.bottom, 24)
                         if store.isSubmitting {
                             ProgressView("Signing in…")

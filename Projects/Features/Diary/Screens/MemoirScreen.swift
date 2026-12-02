@@ -39,7 +39,7 @@ public struct MemoirScreen: View {
         ToolbarItemGroup(placement: .topBarLeading) {
             navigationHeader
         }
-        
+
     }
     
     // MARK: - Header Section
@@ -71,6 +71,7 @@ public struct MemoirScreen: View {
         Text("Should I ask \(store.diaryName) to write your diary?")
             .font(.footnote)
             .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
             .padding(.horizontal)
     }
 
@@ -133,8 +134,10 @@ public struct MemoirScreen: View {
     private var navigationHeader: some View {
         HStack {
             backButton
-            profileImage
+            profileImage.accessibilityHidden(true)
             profileInfo
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
         }
         .padding(.vertical)
     }
@@ -143,7 +146,8 @@ public struct MemoirScreen: View {
         Button {
             store.send(.didTapNavigateToBack)
         } label: {
-            DesignSystemAsset.back.swiftUIImage
+            Image(systemName: "chevron.backward")
+                .foregroundStyle(.primary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }

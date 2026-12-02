@@ -57,18 +57,25 @@ public struct ResultScreen: View {
     private var titleText: some View {
         Text(store.title)
             .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
     }
     
+    @ViewBuilder
     private var contentEditor: some View {
-        TextEditor(text: $store.content)
-            .font(.body)
-            .focused($isEditorFocused)
-            .onChange(of: store.editable) { _, editable in
-                isEditorFocused = editable
+        if store.editable && !store.isSaving {
+            TextEditor(text: $store.content)
+                .font(.body)
+                .accessibilityLabel("Diary entry")
+                .focused($isEditorFocused)
+                .defaultFocus($isEditorFocused, true)
+                .scrollDismissesKeyboard(.interactively)
+        } else {
+            ScrollView {
+                Text(store.content)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .multilineTextAlignment(.leading)
-            .disabled(!store.editable || store.isSaving)
+        }
     }
     
     private var editButton: some View {

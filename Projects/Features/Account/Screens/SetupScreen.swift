@@ -36,6 +36,7 @@ struct SetupScreen: View {
         VStack {
             Text("Dear Diary")
                 .primaryTextStyle()
+                .accessibilityAddTraits(.isHeader)
             
             DesignSystemAsset.diary.swiftUIImage
                 .accessibilityHidden(true)
@@ -59,11 +60,13 @@ struct SetupScreen: View {
         VStack(alignment: .leading) {
             Text("Name your diary...")
                 .font(.subheadline)
+                .accessibilityHidden(true)
             
             TextField(text: Binding(store.$name)) {
                 Text("ex) Kitty")
             }
             .textFieldStyle(PrimaryTextFieldStyle())
+            .accessibilityLabel("Diary name")
             .focused($isNameFocused)
             .submitLabel(.done)
             .onSubmit { isNameFocused = false }
@@ -84,7 +87,12 @@ struct SetupScreen: View {
         DisclosureGroup(
             isExpanded: $store.expanded,
             content: { personalityOptions },
-            label: { personalityTitle(store.personality) }
+            label: {
+                Text(store.personality.rawValue)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Diary personality")
+                    .accessibilityValue(store.personality.rawValue)
+            }
         )
         .padding(Layout.Padding.form)
         .background(DesignSystemAsset.ddFill.swiftUIColor)
@@ -106,7 +114,10 @@ struct SetupScreen: View {
                     personalityTitle(personality).font(.headline)
                     Spacer()
                 }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .accessibilityAddTraits(store.personality == personality ? .isSelected : [])
         }
     }
     

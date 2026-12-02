@@ -45,6 +45,7 @@ struct AuthenticationScreen: View {
     private var welcomeSection: some View {
         Text("Welcome Back")
             .font(.largeTitle.bold())
+            .accessibilityAddTraits(.isHeader)
     }
     
     @ViewBuilder

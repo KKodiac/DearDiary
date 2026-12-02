@@ -6,7 +6,6 @@ import SwiftUI
 public struct DiaryView: View {
     @Bindable public var store: StoreOf<Diary>
 
-
     public init(store: StoreOf<Diary>) {
         self.store = store
     }
@@ -68,7 +67,9 @@ public struct DiaryView: View {
     // MARK: - Header
     private var headerView: some View {
         HStack {
-            Text("Dear Diary").primaryTextStyle()
+            Text("Dear Diary")
+                .primaryTextStyle()
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             Button {
                 send(.didTapSearch)
@@ -183,6 +184,7 @@ public struct DiaryView: View {
             Card(title: entry.title, content: entry.content, timestamp: entry.createdAt)
         }
         .buttonStyle(.plain)
+        .accessibilityHint("Open diary entry")
     }
     
     // MARK: - Supporting Views
