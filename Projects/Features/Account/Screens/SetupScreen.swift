@@ -43,6 +43,12 @@ struct SetupScreen: View {
         }
     }
     
+    private func personalityTitle(_ personality: Personality) -> Text {
+        switch personality {
+        case .basic: Text("basic", comment: "The default diary personality")
+        }
+    }
+
     private var formSection: some View {
         VStack(alignment: .leading, spacing: Layout.Spacing.medium) {
             diaryNameSection
@@ -105,7 +111,7 @@ struct SetupScreen: View {
                 send(.didTapPicker(personality))
             } label: {
                 HStack {
-                    Text(personality.rawValue).font(.headline)
+                    personalityTitle(personality).font(.headline)
                     Spacer()
                 }
                 .frame(minHeight: 44)
